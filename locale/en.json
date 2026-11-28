@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Next Step Hint",
+    "description": "Shows the model's own next-step prompt as ghost text inside the composer; Tab fills it in and you still decide whether to send."
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: next-step-hint
+      name: '@local/dsh-next-step-hint'
