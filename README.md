@@ -21,7 +21,7 @@ The repository declares the `dsh.bundle` manifest, so it installs from source. R
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.1-rc.2 <0.3.0`.
+- DeepSeek Harness `>=0.2.2-rc.1 <0.3.0` (on Node 22 or newer).
 - A session model that accepts a completion request — the plugin uses the provider and model already configured for the session. No API key of its own is needed.
 - The Web client for the composer overlay. The Host half (prediction and session projection) works without it, but there is nothing to show the line in.
 
