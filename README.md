@@ -26,6 +26,13 @@ dsh plugin add https://github.com/ZevGit/dsh-next-step-hint/releases/latest/down
 
 All three carry the same `dsh.bundle` manifest. The published package is `dsh-next-step-ghost`; the repository keeps its original name. Restart after installing; a browser UI change is part of the plugin.
 
+Upgrading from 4.x (published as `@local/dsh-next-step-hint`)? The package was renamed for the npm release, so remove the old install first — otherwise two copies of the same plugin sit in the profile's `node_modules` and only the new one is mounted:
+
+```sh
+dsh plugin remove @local/dsh-next-step-hint
+dsh plugin add dsh-next-step-ghost
+```
+
 ## Requirements
 
 - DeepSeek Harness `>=0.2.2-rc.1 <0.3.0` (on Node 22 or newer).
