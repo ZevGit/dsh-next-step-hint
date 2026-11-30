@@ -13,24 +13,25 @@ A ghost-text next-step suggestion inside the DSH composer. After every turn ends
 
 ## Install
 
-```sh
-dsh plugin add dsh-next-step-ghost
-```
-
-Or install straight from the repository, or from the prebuilt tarball, which skips the git clone:
+From the repository:
 
 ```sh
 dsh plugin add github:ZevGit/dsh-next-step-hint
+```
+
+Or from the prebuilt tarball, which skips the git clone:
+
+```sh
 dsh plugin add https://github.com/ZevGit/dsh-next-step-hint/releases/latest/download/dsh-next-step-hint.tgz
 ```
 
-All three carry the same `dsh.bundle` manifest. The published package is `dsh-next-step-ghost`; the repository keeps its original name. Restart after installing; a browser UI change is part of the plugin.
+Both carry the same `dsh.bundle` manifest. The package installs under the name `dsh-next-step-ghost` — the repository keeps its original name, but that is the row that appears in your profile. Restart after installing; a browser UI change is part of the plugin.
 
-Upgrading from 4.x (published as `@local/dsh-next-step-hint`)? The package was renamed for the npm release, so remove the old install first — otherwise two copies of the same plugin sit in the profile's `node_modules` and only the new one is mounted:
+Upgrading from 4.x? Those releases installed as `@local/dsh-next-step-hint`. The 5.x manifest is named `dsh-next-step-ghost`, so remove the old row first — otherwise two copies of the same plugin sit in the profile and only the new one is mounted:
 
 ```sh
 dsh plugin remove @local/dsh-next-step-hint
-dsh plugin add dsh-next-step-ghost
+dsh plugin add github:ZevGit/dsh-next-step-hint
 ```
 
 ## Requirements
