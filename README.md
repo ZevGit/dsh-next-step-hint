@@ -14,16 +14,17 @@ A ghost-text next-step suggestion inside the DSH composer. After every turn ends
 ## Install
 
 ```sh
-dsh plugin add github:ZevGit/dsh-next-step-hint
+dsh plugin add dsh-next-step-ghost
 ```
 
-Or install the prebuilt tarball, which skips the git clone:
+Or install straight from the repository, or from the prebuilt tarball, which skips the git clone:
 
 ```sh
+dsh plugin add github:ZevGit/dsh-next-step-hint
 dsh plugin add https://github.com/ZevGit/dsh-next-step-hint/releases/latest/download/dsh-next-step-hint.tgz
 ```
 
-Both carry the same `dsh.bundle` manifest. Restart after installing; a browser UI change is part of the plugin.
+All three carry the same `dsh.bundle` manifest. The published package is `dsh-next-step-ghost`; the repository keeps its original name. Restart after installing; a browser UI change is part of the plugin.
 
 ## Requirements
 

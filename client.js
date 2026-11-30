@@ -14,7 +14,7 @@
  * write one for a session that never produced any.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-next-step-hint',
+  id: 'dsh-next-step-ghost',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
