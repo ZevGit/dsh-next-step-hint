@@ -4,8 +4,9 @@
  * Shows the suggestion the Host wrote for the current session as ghost text
  * inside the composer — in the same place, and with the same typography, as the
  * composer's own placeholder — and fills the draft only when the user accepts
- * it with Tab. The draft stays editable, and nothing is ever submitted
- * automatically.
+ * it with Tab or Enter. The draft stays editable, and nothing is ever submitted
+ * automatically: Enter on an empty composer fills the draft, and a second
+ * Enter sends what the user can now read and edit.
  *
  * The projection carries a suggestion the moment a turn ends. Whenever the
  * composer is about to show a session without one, this half pulls the Host
@@ -29,10 +30,10 @@ window.__ModuleLoader__.load({
     const PULL_RETRY_MS = 2000;
 
     const zh = {
-      acceptTitle: '按 Tab 填入输入框，Esc 忽略',
+      acceptTitle: '按 Tab 或 Enter 填入输入框，Esc 忽略',
     };
     const en = {
-      acceptTitle: 'Tab to fill the composer, Esc to ignore',
+      acceptTitle: 'Tab or Enter to fill the composer, Esc to ignore',
     };
 
     // Geometry copied from the host composer's own placeholder seat:
@@ -50,23 +51,45 @@ window.__ModuleLoader__.load({
 
     /**
      * The one mounted composer owns the keyboard claim: while it is set, Tab
-     * accepts the suggestion and Escape ignores it. Claims are cleared with the
-     * effect that installed them.
+     * and Enter accept the suggestion and Escape ignores it. Claims are cleared
+     * with the effect that installed them.
      */
     const claim = { current: null };
 
-    /** Claim Tab/Escape only from an editable, and only while the ghost is shown. */
+    /**
+     * Whether a keystroke belongs to the composer's own editor.
+     *
+     * The ghost is mounted inside the composer card, so that card is the
+     * boundary: a keystroke in a sidebar search field must not fill the draft
+     * behind it. When the card cannot be found the editable check is all there
+     * is to go on, which keeps the keys working on a layout we have not seen.
+     */
+    function inComposer(target) {
+      if (target === null || target.isContentEditable !== true) return false;
+      if (target.closest('[data-composer-card]') !== null) return true;
+      return document.querySelector('[data-composer-card]') === null;
+    }
+
+    /** Claim Tab/Enter/Escape only from the composer, and only while the ghost is shown. */
     function installAcceptKeys() {
       const onKeyDown = (event) => {
         const active = claim.current;
         if (active === null || event.defaultPrevented || event.isComposing) return;
         if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
-        const target = event.target;
-        if (target === null || target.isContentEditable !== true) return;
+        if (!inComposer(event.target)) return;
         if (event.key === 'Tab') {
           event.preventDefault();
           event.stopPropagation();
           active.accept();
+          return;
+        }
+        if (event.key === 'Enter') {
+          // Filling on the next tick is the belt to prevention's braces: if some
+          // other Enter binding still ran, the composer saw the draft as it was
+          // (empty), never the suggestion.
+          event.preventDefault();
+          event.stopPropagation();
+          setTimeout(() => active.accept(), 0);
           return;
         }
         if (event.key === 'Escape') {
@@ -183,6 +206,7 @@ window.__ModuleLoader__.load({
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
         h('span', { className: 'dsh-nsh-text' }, prompt),
         h('span', { className: 'dsh-nsh-key' }, ACCEPT_KEY),
+        h('span', { className: 'dsh-nsh-key' }, '↵'),
       );
     }
 

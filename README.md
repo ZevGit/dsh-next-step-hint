@@ -1,6 +1,6 @@
 # Next Step Hint
 
-A ghost-text next-step suggestion inside the DSH composer. After every turn ends, one background call on the session's own model writes the message the user is most likely to send next; it appears as placeholder text in the empty composer. `Tab` fills it into the draft, `Esc` ignores it, and nothing is ever sent for you.
+A ghost-text next-step suggestion inside the DSH composer. After every turn ends, one background call on the session's own model writes the message the user is most likely to send next; it appears as placeholder text in the empty composer. `Tab` or `Enter` fills it into the draft, `Esc` ignores it, and nothing is ever sent for you.
 
 ## What it does
 
@@ -43,7 +43,7 @@ dsh plugin add github:ZevGit/dsh-next-step-hint
 ## Behaviour worth knowing
 
 - Each finished turn with a model route costs one extra model call. It is not free, and it is not instantaneous: measured calls land between five and twenty-five seconds, which is why the line usually appears a moment after the reply.
-- The suggestion is text, never an action. `Tab` copies it into the composer so it stays editable; you still press send.
+- The suggestion is text, never an action. `Tab` copies it into the composer so it stays editable, and `Enter` does the same on an empty composer — it fills the draft instead of doing nothing, so the message is never sent unread; you still press send.
 - A suggestion is tied to the prompt revision that produced it. When the prompt changes in a new version, older suggestions are regenerated rather than shown under the new contract.
 - Declining is normal: the model may answer `null` when every concrete next move is arbitrary, and then no ghost text is shown.
 
