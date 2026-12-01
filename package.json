@@ -2,18 +2,23 @@
   "name": "dsh-next-step-ghost",
   "version": "5.1.3",
   "type": "module",
-  "description": "Model-written next-step suggestion in the composer after every turn, accepted with Tab",
+  "description": "Ghost-text next-step suggestion in the composer: after each turn one background call on the session's own model writes the message you are most likely to send next, and Tab or Enter fills it into the draft.",
   "scripts": {
     "test": "node test/run.mjs"
   },
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ZevGit/dsh-next-step-hint.git"
   },
   "homepage": "https://github.com/ZevGit/dsh-next-step-hint#readme",
   "keywords": [
+    "dsh",
     "dsh-plugin",
+    "deepseek-harness",
     "composer",
     "suggestion",
     "ghost-text"
