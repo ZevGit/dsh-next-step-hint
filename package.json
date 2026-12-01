@@ -1,6 +1,6 @@
 {
   "name": "dsh-next-step-ghost",
-  "version": "5.1.3",
+  "version": "5.1.4",
   "type": "module",
   "description": "Model-written next-step suggestion in the composer after every turn, accepted with Tab",
   "scripts": {
@@ -30,7 +30,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "assets/icon-180.png"
+    "assets/icon-180.png",
+    "test/run.mjs",
+    "test/stubs/*.mjs"
   ],
   "peerDependencies": {
     "@deepseek-ai/dsh-llm": ">=0.2.2-rc.1 <0.3.0",
