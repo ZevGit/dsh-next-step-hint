@@ -47,6 +47,19 @@ dsh plugin add github:ZevGit/dsh-next-step-hint
 - A suggestion is tied to the prompt revision that produced it. When the prompt changes in a new version, older suggestions are regenerated rather than shown under the new contract.
 - Declining is normal: the model may answer `null` when every concrete next move is arbitrary, and then no ghost text is shown.
 
+## When it stays silent
+
+A turn that produces no ghost text leaves one line per attempt in `~/.dsh/logs/next-step-hint.log` (honouring `DSH_HOME`), so an empty composer can be explained after the fact instead of guessed at:
+
+```sh
+tail -f ~/.dsh/logs/next-step-hint.log
+```
+```
+2026-12-01T01:20:06.245Z session=be668c90-… origin=turn reason=declined detail={"suggestion":null}
+```
+
+The reasons are `no-exchange` (no request and reply to ground the line), `no-route` (the session has no provider and model recorded yet), `timeout` (the call outlived its 90 s budget), `cancelled` (a newer turn started first), `declined` (the model answered `null`, or answered in a shape that is not a sentence — the raw answer is quoted so a malformed reply can be recognised) and `error` (the provider failed, with its message). The line also goes to the app logger when the app was started from a terminal; the file exists because that destination depends on how the app was launched. It rotates to `…log.1` at 512 KB, and the plugin writes a single `started version=…` line at load, which answers "is the Host half even running".
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

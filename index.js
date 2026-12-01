@@ -15,6 +15,10 @@
  * when the Session never had any.
  */
 
+import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm';
 import { appendPluginRecord } from '@deepseek-ai/dsh-session';
 
@@ -41,6 +45,38 @@ const CHANNEL = '/dsh-next-step-hint';
  * budget that only fits the sentence would come back cut in half.
  */
 const MAX_OUTPUT_TOKENS = 700;
+/**
+ * Where a failed prediction is reported.
+ *
+ * The app logger writes wherever the process was started (a terminal when it was
+ * launched from one, nowhere anyone can find when it came from Finder), so the
+ * failure also lands in this file: one line per turn that produced no ghost text,
+ * carrying the session id, which keeps "why is the composer empty" answerable
+ * after the fact.
+ */
+const LOG_PATH = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'logs', 'next-step-hint.log');
+/** Rotate once the file outgrows this, so it cannot grow without bound. */
+const LOG_MAX_BYTES = 512 * 1024;
+
+/**
+ * Append one diagnostic line, rotating the file when it is full.
+ *
+ * Never throws: logging must not be the reason a prediction fails.
+ * @param line - the entry, without a trailing newline.
+ */
+function writeLog(line) {
+  try {
+    mkdirSync(dirname(LOG_PATH), { recursive: true });
+    try {
+      if (statSync(LOG_PATH).size > LOG_MAX_BYTES) renameSync(LOG_PATH, `${LOG_PATH}.1`);
+    } catch {
+      // No file yet; there is nothing to rotate.
+    }
+    appendFileSync(LOG_PATH, `${line}\n`);
+  } catch {
+    // A missing or read-only home directory costs the diagnostic, nothing else.
+  }
+}
 /**
  * Cheapest reasoning levels, best first.
  *
@@ -333,6 +369,14 @@ function suggestionFrom(blocks) {
 export function apply(ctx) {
   /** Model route per session, captured from the request the Session actually made. */
   const routes = new Map();
+  // One line at load: "did the Host half even start, and which version" should
+  // be answerable from the log rather than inferred from an empty composer.
+  try {
+    const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+    writeLog(`${new Date().toISOString()} started version=${manifest.version} log=${LOG_PATH}`);
+  } catch {
+    writeLog(`${new Date().toISOString()} started version=unknown log=${LOG_PATH}`);
+  }
   /** In-flight prediction per session: the controller that cancels it and the promise its callers join. */
   const inFlight = new Map();
   /**
@@ -440,22 +484,47 @@ export function apply(ctx) {
   const OPEN = { finished: false, reason: null };
 
   /**
+   * Say why a prediction produced nothing, to the app logger and to the file.
+   *
+   * A missing suggestion that leaves no trace is indistinguishable from a plugin
+   * that never loaded — which is exactly how a completed goal looked until
+   * 5.1.1, and how a failing provider call still looks.
+   * @param session - the session that got no suggestion.
+   * @param origin - `turn` for a turn-end prediction, `pull` for a client pull.
+   * @param reason - the short cause, stable enough to grep for.
+   * @param detail - an optional hint: the error text, the model's raw answer.
+   */
+  const note = (session, origin, reason, detail) => {
+    const line = `${new Date().toISOString()} session=${session.id} origin=${origin} reason=${reason}${detail === undefined ? '' : ` detail=${detail}`}`;
+    ctx.logger?.warn?.(`next-step-hint: ${line}`);
+    writeLog(line);
+  };
+
+  /**
    * Ask the session's own model for the next user message and record it.
    * @param session - the session whose turn just ended, or the one being shown.
    * @param route - provider and model the session itself last ran on.
    * @param finished - whether the work is done, and the signal that says so.
+   * @param origin - `turn` for a turn-end prediction, `pull` for a client pull.
    * @returns the accepted suggestion, or null when the model declined or the call failed.
    */
-  const predict = (session, route, finished) => {
+  const predict = (session, route, finished, origin) => {
     cancel(session.id);
     const exchange = lastExchange(session);
-    if (exchange === null) return Promise.resolve(null);
+    if (exchange === null) {
+      note(session, origin, 'no-exchange', 'no user request and reply to ground the line');
+      return Promise.resolve(null);
+    }
     const anchors = mainLine(session);
     const tasks = taskList(session);
     const controller = new AbortController();
     const record = { controller, promise: null };
     record.promise = (async () => {
-      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, TIMEOUT_MS);
       try {
         const call = await ctx.llm.prepareCall(
           { provider: route.provider, model: route.model, maxTokens: MAX_OUTPUT_TOKENS },
@@ -496,13 +565,33 @@ export function apply(ctx) {
           signal: controller.signal,
         });
         for await (const chunk of stream) assembler.push(chunk);
-        if (controller.signal.aborted) return null;
-        const prompt = suggestionFrom(assembler.blocks());
-        if (prompt === null) return null;
+        if (controller.signal.aborted) {
+          note(session, origin, timedOut ? 'timeout' : 'cancelled');
+          return null;
+        }
+        const blocks = assembler.blocks();
+        const prompt = suggestionFrom(blocks);
+        if (prompt === null) {
+          const raw = blocks
+            .filter(
+              (block) => block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string',
+            )
+            .map((block) => block.text)
+            .join(' ')
+            .replace(/\s+/gu, ' ')
+            .trim()
+            .slice(0, 160);
+          note(session, origin, 'declined', raw === '' ? 'empty answer' : raw);
+          return null;
+        }
         appendPluginRecord(session, RECORD_TYPE, { prompt, rev: PROMPT_REVISION });
         return prompt;
       } catch (error) {
-        if (controller.signal.aborted !== true) ctx.logger?.warn?.(error);
+        if (controller.signal.aborted === true) {
+          note(session, origin, timedOut ? 'timeout' : 'cancelled');
+        } else {
+          note(session, origin, 'error', String(error?.message ?? error).slice(0, 160));
+        }
         return null;
       } finally {
         clearTimeout(timer);
@@ -535,9 +624,12 @@ export function apply(ctx) {
     const pending = inFlight.get(session.id);
     if (pending !== undefined) return (await pending.promise) ?? recorded;
     const route = session.requestHeader()?.config ?? routes.get(session.id);
-    if (route === undefined) return recorded;
+    if (route === undefined) {
+      if (recorded === null) note(session, 'pull', 'no-route', 'the session has no provider and model recorded yet');
+      return recorded;
+    }
     if (wrapUp) closed.add(session.id);
-    return (await predict(session, route, wrapUp ? finished : OPEN)) ?? recorded;
+    return (await predict(session, route, wrapUp ? finished : OPEN, 'pull')) ?? recorded;
   };
 
   ctx.sessionProjections.register({
@@ -586,8 +678,11 @@ export function apply(ctx) {
         if (finished.finished) closed.add(session.id);
         else closed.delete(session.id);
         const route = session.requestHeader()?.config ?? routes.get(session.id);
-        if (route === undefined) return;
-        void predict(session, route, wrapUp ? finished : OPEN);
+        if (route === undefined) {
+          note(session, 'turn', 'no-route', 'the session has no provider and model recorded yet');
+          return;
+        }
+        void predict(session, route, wrapUp ? finished : OPEN, 'turn');
       }),
     'next-step-hint: turn observer',
   );
