@@ -430,6 +430,16 @@ export function apply(ctx) {
   };
 
   /**
+   * The state handed to `predict` when no wrap-up guidance is due.
+   *
+   * A completed goal or a fully checked task list stays that way in the session
+   * log, and the user keeps typing into the same session afterwards. Silence
+   * would be wrong there — they are still working — so the completion only buys
+   * one wrap-up suggestion; the predictions after it are ordinary ones.
+   */
+  const OPEN = { finished: false, reason: null };
+
+  /**
    * Ask the session's own model for the next user message and record it.
    * @param session - the session whose turn just ended, or the one being shown.
    * @param route - provider and model the session itself last ran on.
@@ -517,14 +527,17 @@ export function apply(ctx) {
     const state = ctx.sessionProjections.stateOf(session, PROJECTION_KEY);
     const recorded = state !== null && state !== undefined && typeof state.prompt === 'string' ? state.prompt : null;
     const finished = workState(session);
-    if (finished.finished && closed.has(session.id)) return recorded;
-    if (!finished.finished && recorded !== null && state.rev === PROMPT_REVISION) return recorded;
+    // The wrap-up is offered once per completion, not once per session: a
+    // completed goal that the user keeps talking past must not silence the
+    // composer for the rest of the session.
+    const wrapUp = finished.finished && !closed.has(session.id);
+    if (!wrapUp && recorded !== null && state.rev === PROMPT_REVISION) return recorded;
     const pending = inFlight.get(session.id);
     if (pending !== undefined) return (await pending.promise) ?? recorded;
     const route = session.requestHeader()?.config ?? routes.get(session.id);
     if (route === undefined) return recorded;
-    if (finished.finished) closed.add(session.id);
-    return (await predict(session, route, finished)) ?? recorded;
+    if (wrapUp) closed.add(session.id);
+    return (await predict(session, route, wrapUp ? finished : OPEN)) ?? recorded;
   };
 
   ctx.sessionProjections.register({
@@ -565,17 +578,16 @@ export function apply(ctx) {
         // suggestion for it would be a call nobody can ever read.
         if (session.header?.origin === 'subagent') return;
         const finished = workState(session);
-        if (finished.finished) {
-          // The wrap-up has already been offered; asking again would turn a
-          // finished session into a session that nags.
-          if (closed.has(session.id)) return;
-          closed.add(session.id);
-        } else {
-          closed.delete(session.id);
-        }
+        // A completion earns one wrap-up suggestion. After that the user is
+        // either still working in the same session or about to close it, and
+        // either way a normal prediction beats going quiet: the goal and the
+        // task list are historical records that stay complete once reached.
+        const wrapUp = finished.finished && !closed.has(session.id);
+        if (finished.finished) closed.add(session.id);
+        else closed.delete(session.id);
         const route = session.requestHeader()?.config ?? routes.get(session.id);
         if (route === undefined) return;
-        void predict(session, route, finished);
+        void predict(session, route, wrapUp ? finished : OPEN);
       }),
     'next-step-hint: turn observer',
   );

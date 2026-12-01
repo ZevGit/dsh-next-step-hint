@@ -1,6 +1,6 @@
 {
   "name": "dsh-next-step-ghost",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "type": "module",
   "description": "Model-written next-step suggestion in the composer after every turn, accepted with Tab",
   "license": "MIT",
