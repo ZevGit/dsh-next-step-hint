@@ -3,6 +3,9 @@
   "version": "5.1.2",
   "type": "module",
   "description": "Model-written next-step suggestion in the composer after every turn, accepted with Tab",
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
