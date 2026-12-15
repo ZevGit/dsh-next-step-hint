@@ -20,7 +20,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm';
-import { appendPluginRecord } from '@deepseek-ai/dsh-session';
+import { appendPluginRecord } from '@deepseek-ai/dsh-session-store';
 
 /** Ignorable log record carrying one suggestion; readers that skip it lose nothing. */
 const RECORD_TYPE = 'plugin:dsh-next-step-hint/suggestion';

@@ -1,5 +1,5 @@
 /**
- * Stand-in for `@deepseek-ai/dsh-session`.
+ * Stand-in for `@deepseek-ai/dsh-session-store`.
  *
  * `appendPluginRecord` is the only thing the plugin writes to the host, so the
  * stub records the call in `globalThis.__NS_RECORDS`, where the tests read it

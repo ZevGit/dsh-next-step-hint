@@ -35,7 +35,7 @@ dsh plugin add github:ZevGit/dsh-next-step-hint
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.2-rc.1 <0.3.0` (on Node 22 or newer).
+- DeepSeek Harness `>=0.2.3-alpha.4 <0.3.0 || >=0.3.0-rc.2 <0.4.0` (on Node 22 or newer).
 - A session model that accepts a completion request — the plugin uses the provider and model already configured for the session. No API key of its own is needed.
 - The Web client for the composer overlay. The Host half (prediction and session projection) works without it, but there is nothing to show the line in.
 

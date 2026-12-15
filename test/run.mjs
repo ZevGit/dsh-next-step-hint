@@ -3,7 +3,7 @@
  *
  * The plugin imports two host peers, so the test builds a scratch directory
  * (`test/.build`) containing a copy of `index.js`, its manifest, and stub
- * packages for `@deepseek-ai/dsh-llm` and `@deepseek-ai/dsh-session`; the copy
+ * packages for `@deepseek-ai/dsh-llm` and `@deepseek-ai/dsh-session-store`; the copy
  * resolves those stubs through ordinary Node resolution. Nothing here touches a
  * real session, provider, or the network — the model answer is canned and every
  * observable effect (log file, plugin record, prompt text) is checked directly.
@@ -21,12 +21,12 @@ const build = join(here, '.build');
 // --- scratch workspace -------------------------------------------------------
 rmSync(build, { recursive: true, force: true });
 mkdirSync(join(build, 'node_modules', '@deepseek-ai', 'dsh-llm'), { recursive: true });
-mkdirSync(join(build, 'node_modules', '@deepseek-ai', 'dsh-session'), { recursive: true });
+mkdirSync(join(build, 'node_modules', '@deepseek-ai', 'dsh-session-store'), { recursive: true });
 cpSync(join(root, 'index.js'), join(build, 'plugin.mjs'));
 cpSync(join(root, 'package.json'), join(build, 'package.json'));
 for (const [name, stub] of [
   ['dsh-llm', 'dsh-llm.mjs'],
-  ['dsh-session', 'dsh-session.mjs'],
+  ['dsh-session-store', 'dsh-session-store.mjs'],
 ]) {
   const dir = join(build, 'node_modules', '@deepseek-ai', name);
   writeFileSync(
